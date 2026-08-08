@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set title = "Preview" %}
+{% set active = "upload" %}
+
+{% block content %}
+  <h2 style="max-width:1100px; margin:24px auto 0; padding:0 20px;">Preview</h2>
+  <div style="max-width:900px; margin:20px auto; padding:0 20px;">
+    <img src="{{ image_url }}" alt="Try-on result" style="width:100%; border-radius:16px;" />
+    <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="btn" href="{{ url_for('upload_page') }}">Try another</a>
+      <a class="btn" href="{{ image_url }}" download>Download</a>
+    </div>
+  </div>
+{% endblock %}

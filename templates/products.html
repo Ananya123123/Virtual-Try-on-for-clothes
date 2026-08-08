@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set title = "Products" %}
+{% set active = "products" %}
+{% block content %}
+  <h2 style="max-width:1100px; margin:24px auto 0; padding:0 20px;">Men's Clothing</h2>
+  <div class="grid">
+    {% for p in products %}
+      <div class="card">
+        <img src="{{ url_for('static', filename='shirts/' + p.image) }}" alt="{{ p.name }}" />
+        <div class="name">{{ p.name }}</div>
+        <div class="tag">ID: {{ p.id }}</div>
+        <div style="margin-top:10px;">
+          <a class="btn" href="{{ url_for('try_on', pid=p.id) }}">Try On</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% set title = "Upload Photo" %}
+{% set active = "upload" %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width: 980px;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+      <div>
+        <h2 class="h3 mb-1">Try On With Your Photo</h2>
+        <div class="text-secondary small">Upload a clear, front-facing photo. JPG or PNG works best.</div>
+      </div>
+      <div class="small text-secondary">Tip: Better light = better alignment.</div>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" class="vf-card p-4">
+      <!-- Category & Garment -->
+      <div class="row g-3">
+        <div class="col-12 col-md-5">
+          <label for="kind" class="form-label">Choose Category</label>
+          <select id="kind" name="kind" class="form-select bg-body-tertiary border-0">
+            <option value="men" {{ 'selected' if kind=='men' else '' }}>Men</option>
+            <option value="women" {{ 'selected' if kind=='women' else '' }}>Women</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-7">
+          <label for="pid" class="form-label">Garment</label>
+          <select id="pid" name="pid" class="form-select bg-body-tertiary border-0">
+            {% for p in catalogs[kind] %}
+              <option value="{{ p.id }}" {{ 'selected' if p.id==pid else '' }}>{{ p.name }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Pick an item to overlay on your photo.</div>
+        </div>
+      </div>
+
+      <!-- Uploader -->
+      <div class="mt-4">
+        <label class="form-label">Your Photo</label>
+        <div id="dropzone" class="border border-dashed rounded-4 p-4 text-center bg-body-tertiary"
+             style="border-color: var(--line); cursor: pointer;">
+          <input id="photo" name="photo" type="file" accept="image/png,image/jpeg" class="d-none">
+          <div class="d-flex flex-column align-items-center gap-2">
+            <i class="bi bi-cloud-upload fs-1"></i>
+            <div class="fw-semibold">Drag & drop a photo here</div>
+            <div class="text-secondary small">or click to browse</div>
+            <div id="fileMeta" class="text-secondary small"></div>
+          </div>
+          <div class="mt-3 d-none" id="previewWrap">
+            <img id="previewImg" alt="Preview" class="vf-img" style="max-width: 360px; margin: 0 auto; display: block;">
+          </div>
+        </div>
+        <div class="form-text">
+          Allowed: JPG/PNG • Recommended ≥ 720×960 • Max ~5 MB (large images may take longer to process).
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <button class="btn btn-accent" type="submit">
+          <i class="bi bi-magic me-1"></i> Overlay & Preview
+        </button>
+        <a href="{{ url_for('home') }}" class="btn btn-outline-light">
+          <i class="bi bi-arrow-left-short me-1"></i> Back to Home
+        </a>
+      </div>
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="mt-4">
+            {% for m in messages %}
+              <div class="alert alert-warning mb-2" role="alert">
+                {{ m }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+    </form>
+  </div>
+</section>
+
+<!-- Lightweight JS: category swap, drag/drop, preview -->
+<script>
+  (function () {
+    const kindSelect = document.getElementById('kind');
+    const pidSelect  = document.getElementById('pid');
+    const dropzone   = document.getElementById('dropzone');
+    const fileInput  = document.getElementById('photo');
+    const fileMeta   = document.getElementById('fileMeta');
+    const preview    = document.getElementById('previewImg');
+    const previewWrap= document.getElementById('previewWrap');
+
+    // If the user changes category, reload the page with ?kind=... to repopulate garments server-side.
+    kindSelect.addEventListener('change', () => {
+      const newKind = kindSelect.value;
+      const url = new URL(window.location.href);
+      url.searchParams.set('kind', newKind);
+      window.location.href = url.toString();
+    });
+
+    // Click-to-open file dialog
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    // Drag & drop styling + load
+    ;['dragenter','dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        dropzone.classList.add('border-primary');
+      });
+    });
+    ;['dragleave','drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        dropzone.classList.remove('border-primary');
+      });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer.files;
+      if (files && files[0]) {
+        fileInput.files = files; // hand off to input for form submission
+        showPreview(files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files && fileInput.files[0]) {
+        showPreview(fileInput.files[0]);
+      }
+    });
+
+    function showPreview(file) {
+      if (!/^image\/(png|jpeg)$/.test(file.type)) {
+        fileMeta.textContent = 'Please choose a JPG or PNG image.';
+        previewWrap.classList.add('d-none');
+        return;
+      }
+      const mb = (file.size / (1024*1024)).toFixed(2);
+      fileMeta.textContent = `${file.name} • ${mb} MB`;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        preview.src = e.target.result;
+        previewWrap.classList.remove('d-none');
+      };
+      reader.readAsDataURL(file);
+    }
+  })();
+</script>
+{% endblock %}
