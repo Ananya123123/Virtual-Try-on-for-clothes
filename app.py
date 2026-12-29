@@ -12,7 +12,8 @@ from flask import (
     redirect,
     request,
     flash,
-    jsonify
+    jsonify,
+    send_from_directory
 )
 
 from flask_cors import CORS
@@ -38,7 +39,10 @@ from werkzeug.security import (
 
 SELFIE_VIEW = True
 
-UPLOAD_DIR = os.path.join("static", "uploads")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+
+UPLOAD_DIR = "/tmp/uploads" if IS_VERCEL else os.path.join(BASE_DIR, "static", "uploads")
 
 ALLOWED_EXTS = {"png", "jpg", "jpeg"}
 
@@ -59,7 +63,7 @@ SIZES = [
 
 app = Flask(__name__)
 
-app.secret_key = "dev-secret"
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret")
 
 CORS(app)
 
@@ -71,16 +75,24 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 # DATABASE
 # ============================================================
 
-os.makedirs(app.instance_path, exist_ok=True)
-
-db_path = os.path.join(
-    app.instance_path,
-    "users.db"
-)
-
-app.config["SQLALCHEMY_DATABASE_URI"] = (
-    "sqlite:///" + db_path.replace("\\", "/")
-)
+database_url = os.environ.get("DATABASE_URL")
+if database_url:
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+    db_path = database_url
+elif IS_VERCEL:
+    db_path = "/tmp/users.db"
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:////tmp/users.db"
+else:
+    os.makedirs(app.instance_path, exist_ok=True)
+    db_path = os.path.join(
+        app.instance_path,
+        "users.db"
+    )
+    app.config["SQLALCHEMY_DATABASE_URI"] = (
+        "sqlite:///" + db_path.replace("\\", "/")
+    )
 
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -601,6 +613,7 @@ def image_path_for(kind, filename):
     folder = "shirts" if kind == "men" else "women"
 
     return os.path.join(
+        BASE_DIR,
         "static",
         folder,
         filename
@@ -2235,8 +2248,12 @@ def signup():
 
         name = request.form.get("name")
         gender = request.form.get("gender")
-        email = request.form.get("email")
+        email = (request.form.get("email") or "").strip()
         password = request.form.get("password")
+
+        if User.query.filter_by(email=email).first():
+            flash("An account with this email already exists. Please log in.")
+            return redirect(url_for("signup"))
 
         user = User(
             name=name,
@@ -2405,6 +2422,7 @@ def upload_page():
             flash(str(e))
             return redirect(request.url)
 
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
         out_name = f"tryon_{int(time.time())}.png"
         out_path = os.path.join(UPLOAD_DIR, out_name)
         cv2.imwrite(out_path, out)
@@ -2438,6 +2456,11 @@ def upload_page():
 # UPLOAD RESULT
 # ============================================================
 
+@app.route("/uploads/<path:filename>")
+def uploaded_file(filename):
+    return send_from_directory(UPLOAD_DIR, filename)
+
+
 @app.route("/upload/result/<filename>")
 def upload_result(filename):
 
@@ -2450,7 +2473,7 @@ def upload_result(filename):
 
     return render_template(
         "upload_result.html",
-        image_url=url_for("static", filename=f"uploads/{filename}"),
+        image_url=url_for("uploaded_file", filename=filename),
         product=product,
         kind=kind,
         size=size,
@@ -2805,6 +2828,10 @@ def notifications():
             n.is_read = True
     db.session.commit()
     return render_template("notifications.html", notifications=notifs, active="notifications")
+
+
+with app.app_context():
+    db.create_all()
 
 
 # ============================================================
