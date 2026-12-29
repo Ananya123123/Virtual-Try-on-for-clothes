@@ -2,9 +2,9 @@
 
 A web-based AR Virtual Try-On system that allows users to virtually visualize clothing on themselves using a webcam or an uploaded image.
 
-🌐 Live Demo
+## 🌐 Live Demo
 
-- **Deployed App (Render):** https://virtual-try-on-for-clothes.onrender.com/
+- **[Open Virtual Try-On App](https://virtual-try-on-for-clothes.onrender.com/)** — [https://virtual-try-on-for-clothes.onrender.com/](https://virtual-try-on-for-clothes.onrender.com/)
 
 *(Note: Upload Photo try-on and all shopping features work on the live link; desktop webcam live try-on requires running locally on Windows.)*
 
