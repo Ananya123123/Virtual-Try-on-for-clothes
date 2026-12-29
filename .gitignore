@@ -14,3 +14,13 @@ __pycache__/
 #user-genrated data
 instance/
 static/uploads/
+scratch/
+static/test_out/
+static/output/
+*.txt
+extract*.py
+fix_*.py
+inject.py
+original_app.py
+patch.py
+refactor.py
