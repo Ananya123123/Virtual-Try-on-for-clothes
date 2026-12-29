@@ -113,6 +113,6 @@ The goal of this project is to provide an interactive virtual fitting room exper
 
 👩‍💻 Author
 
-Pranathi H S
+Ananya R
 
 Computer Science & Engineering Student
